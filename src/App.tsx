@@ -3,27 +3,59 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { PrinterShowcase } from './components/PrinterShowcase';
 import { OrderForm } from './components/OrderForm';
+import { UserDataForm } from './components/UserDataForm';
 import { ContactPage } from './components/ContactPage';
 import { LoginModal } from './components/LoginModal';
+import { RegisterModal } from './components/RegisterModal';
 import { OrderSuccessModal } from './components/OrderSuccessModal';
 import { Footer } from './components/Footer';
-import { User, PrinterStatus, PrintOrderResponse } from './types';
+import { User, PrinterStatus, PrintOrderResponse, UserProfileData } from './types';
 import { api } from './api';
 
+const MOCK_USER: User = {
+  id: 'usr-demo-01',
+  email: 'jan.kowalski@3dprint.pl',
+  name: 'Jan Kowalski',
+  firstName: 'Jan',
+  lastName: 'Kowalski',
+  role: 'user',
+  token: 'demo-jwt-token-xyz',
+  profile: {
+    firstName: 'Jan',
+    lastName: 'Kowalski',
+    email: 'jan.kowalski@3dprint.pl',
+    address: {
+      street: 'ul. Drukarska 12/4',
+      postalCode: '00-001',
+      city: 'Warszawa',
+    },
+    sameAsAddressForInvoice: true,
+    invoiceAddress: {
+      street: 'ul. Drukarska 12/4',
+      postalCode: '00-001',
+      city: 'Warszawa',
+    },
+  },
+};
+
 export const App: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState<'home' | 'contact'>('home');
-  const [user, setUser] = useState<User | null>(null);
+  const [currentPage, setCurrentPage] = useState<'home' | 'contact' | 'user-data'>('home');
+  const [user, setUser] = useState<User | null>(MOCK_USER);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [successOrder, setSuccessOrder] = useState<PrintOrderResponse | null>(null);
   const [printerStatus, setPrinterStatus] = useState<PrinterStatus | null>(null);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
 
-  // Obsługa routingu po hashu (#contact / #order-section / ...)
+  // Obsługa routingu po hashu (#contact / #user-data / #order-section / ...)
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash;
       if (hash === '#contact') {
         setCurrentPage('contact');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (hash === '#user-data') {
+        setCurrentPage('user-data');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         setCurrentPage('home');
@@ -68,10 +100,10 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const handleNavigate = (page: 'home' | 'contact', targetId?: string) => {
-    if (page === 'contact') {
-      setCurrentPage('contact');
-      window.location.hash = 'contact';
+  const handleNavigate = (page: 'home' | 'contact' | 'user-data', targetId?: string) => {
+    if (page === 'contact' || page === 'user-data') {
+      setCurrentPage(page);
+      window.location.hash = page;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setCurrentPage('home');
@@ -81,7 +113,7 @@ export const App: React.FC = () => {
           document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
         }, 80);
       } else {
-        if (window.location.hash === '#contact') {
+        if (window.location.hash === '#contact' || window.location.hash === '#user-data') {
           window.history.pushState(null, '', window.location.pathname);
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -108,6 +140,7 @@ export const App: React.FC = () => {
       <Navbar
         user={user}
         onOpenLogin={() => setIsLoginModalOpen(true)}
+        onOpenRegister={() => setIsRegisterModalOpen(true)}
         onLogout={handleLogout}
         isBackendConnected={isBackendConnected}
         currentPage={currentPage}
@@ -118,6 +151,19 @@ export const App: React.FC = () => {
       <main className="flex-grow">
         {currentPage === 'contact' ? (
           <ContactPage onBackToHome={() => handleNavigate('home')} />
+        ) : currentPage === 'user-data' ? (
+          <UserDataForm
+            user={user}
+            onBackToHome={() => handleNavigate('home')}
+            onProfileSaved={(profile: UserProfileData) => {
+              if (user) {
+                setUser({
+                  ...user,
+                  profile,
+                });
+              }
+            }}
+          />
         ) : (
           <>
             {/* Sekcja Hero */}
@@ -149,6 +195,23 @@ export const App: React.FC = () => {
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
         onLoginSuccess={(loggedUser) => setUser(loggedUser)}
+        onSwitchToRegister={() => {
+          setIsLoginModalOpen(false);
+          setIsRegisterModalOpen(true);
+        }}
+      />
+
+      {/* Modal Rejestracji w Popupie */}
+      <RegisterModal
+        isOpen={isRegisterModalOpen}
+        onClose={() => setIsRegisterModalOpen(false)}
+        onRegisterSuccess={(registeredUser) => {
+          setUser(registeredUser);
+        }}
+        onSwitchToLogin={() => {
+          setIsRegisterModalOpen(false);
+          setIsLoginModalOpen(true);
+        }}
       />
 
       {/* Modal Potwierdzenia Złożonego Zamówienia */}
