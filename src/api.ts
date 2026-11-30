@@ -1,4 +1,11 @@
-import { PrintOrderRequest, PrintOrderResponse, PrinterStatus, User } from './types';
+import {
+  PrintOrderRequest,
+  PrintOrderResponse,
+  PrinterStatus,
+  RegisterRequest,
+  User,
+  UserProfileData,
+} from './types';
 
 // Bazowy URL dla backendu FastAPI (przez proxy Vite w dev lub zdefiniowaną zmienną env)
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -136,6 +143,85 @@ export const api = {
       };
       localStorage.setItem('auth_token', mockUser.token!);
       return mockUser;
+    }
+  },
+
+  /**
+   * Rejestracja nowego użytkownika
+   */
+  async register(payload: RegisterRequest): Promise<User> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          first_name: payload.firstName,
+          last_name: payload.lastName,
+          email: payload.email,
+          password: payload.password,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || 'Nie udało się utworzyć konta');
+      }
+
+      const data = await response.json();
+      if (data.token) {
+        localStorage.setItem('auth_token', data.token);
+      }
+      return data.user;
+    } catch (error: any) {
+      console.warn('Rejestracja w FastAPI nie powiodła się, symuluję utworzenie konta', error);
+
+      const mockUser: User = {
+        id: `usr-${Date.now().toString().slice(-4)}`,
+        email: payload.email,
+        name: `${payload.firstName} ${payload.lastName}`.trim(),
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        role: 'user',
+        token: 'demo-jwt-token-xyz',
+      };
+      localStorage.setItem('auth_token', mockUser.token!);
+      return mockUser;
+    }
+  },
+
+  /**
+   * Zapisanie danych użytkownika oraz danych do faktury
+   */
+  async saveUserProfile(profile: UserProfileData): Promise<UserProfileData> {
+    const token = localStorage.getItem('auth_token');
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/users/profile`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(profile),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || 'Nie udało się zapisać danych użytkownika');
+      }
+
+      const saved = await response.json();
+      localStorage.setItem('user_profile_data', JSON.stringify(saved));
+      return saved;
+    } catch (error: any) {
+      console.warn('Zapis profilu w FastAPI nie powiódł się, zapisuję lokalnie (tryb demo)', error);
+      localStorage.setItem('user_profile_data', JSON.stringify(profile));
+      return profile;
     }
   },
 

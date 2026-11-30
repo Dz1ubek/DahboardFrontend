@@ -2,8 +2,8 @@ import React from 'react';
 import { Box, ExternalLink, Headphones } from 'lucide-react';
 
 interface FooterProps {
-  currentPage?: 'home' | 'contact';
-  onNavigate?: (page: 'home' | 'contact', targetId?: string) => void;
+  currentPage?: 'home' | 'contact' | 'user-data';
+  onNavigate?: (page: 'home' | 'contact' | 'user-data', targetId?: string) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ currentPage, onNavigate }) => {
@@ -37,6 +37,12 @@ export const Footer: React.FC<FooterProps> = ({ currentPage, onNavigate }) => {
               className="hover:text-cyan-400 transition-colors"
             >
               Zamówienie
+            </button>
+            <button
+              onClick={() => onNavigate?.('user-data')}
+              className={`transition-colors ${currentPage === 'user-data' ? 'text-cyan-400 font-semibold' : 'hover:text-cyan-400'}`}
+            >
+              Dane użytkownika
             </button>
             <button
               onClick={() => onNavigate?.('home', 'printer-specs')}

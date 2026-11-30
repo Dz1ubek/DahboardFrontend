@@ -48,10 +48,37 @@ export interface PrinterStatus {
   queuedOrdersCount: number;
 }
 
+export interface AddressData {
+  street: string;
+  postalCode: string;
+  city: string;
+}
+
+export interface UserProfileData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  address: AddressData;
+  sameAsAddressForInvoice: boolean;
+  invoiceAddress: AddressData;
+  companyName?: string;
+  nip?: string;
+}
+
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+}
+
 export interface User {
   id: string;
   email: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
   role: 'user' | 'business' | 'admin';
   token?: string;
+  profile?: UserProfileData;
 }

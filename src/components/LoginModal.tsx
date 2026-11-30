@@ -7,9 +7,15 @@ interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLoginSuccess: (user: User) => void;
+  onSwitchToRegister?: () => void;
 }
 
-export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLoginSuccess }) => {
+export const LoginModal: React.FC<LoginModalProps> = ({
+  isOpen,
+  onClose,
+  onLoginSuccess,
+  onSwitchToRegister,
+}) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -131,7 +137,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLogin
         </form>
 
         {/* Demo login shortcut */}
-        <div className="mt-5 pt-5 border-t border-slate-800/80 text-center">
+        <div className="mt-5 pt-5 border-t border-slate-800/80 text-center space-y-3">
           <button
             type="button"
             onClick={fillDemoAccount}
@@ -140,6 +146,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onLogin
             <Sparkles className="w-3.5 h-3.5" />
             <span>Kliknij tutaj, aby uzupełnić dane kontem testowym (Demo)</span>
           </button>
+
+          {onSwitchToRegister && (
+            <p className="text-xs text-slate-400">
+              Nie masz jeszcze konta?{' '}
+              <button
+                type="button"
+                onClick={onSwitchToRegister}
+                className="text-cyan-400 hover:text-cyan-300 font-semibold transition-colors"
+              >
+                Zarejestruj się
+              </button>
+            </p>
+          )}
         </div>
 
       </div>
