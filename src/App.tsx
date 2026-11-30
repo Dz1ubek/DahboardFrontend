@@ -7,24 +7,27 @@ import { ContactPage } from './components/ContactPage';
 import { LoginModal } from './components/LoginModal';
 import { OrderSuccessModal } from './components/OrderSuccessModal';
 import { Footer } from './components/Footer';
+import { AdminLayout } from './components/AdminLayout'; // Nowy import panelu admina
 import { User, PrinterStatus, PrintOrderResponse } from './types';
 import { api } from './api';
 
 export const App: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState<'home' | 'contact'>('home');
+  const [currentPage, setCurrentPage] = useState<'home' | 'contact' | 'admin'>('home');
   const [user, setUser] = useState<User | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [successOrder, setSuccessOrder] = useState<PrintOrderResponse | null>(null);
   const [printerStatus, setPrinterStatus] = useState<PrinterStatus | null>(null);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
 
-  // Obsługa routingu po hashu (#contact / #order-section / ...)
+  // Obsługa routingu po hashu (#contact, #admin, #order-section, itp.)
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash;
       if (hash === '#contact') {
         setCurrentPage('contact');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (hash === '#admin') {
+        setCurrentPage('admin');
       } else {
         setCurrentPage('home');
         if (hash && hash !== '#') {
@@ -60,7 +63,7 @@ export const App: React.FC = () => {
     };
 
     fetchStatus();
-    const interval = setInterval(fetchStatus, 15000); // Odświeżaj status co 15 sekund
+    const interval = setInterval(fetchStatus, 15000);
 
     return () => {
       isMounted = false;
@@ -68,11 +71,14 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const handleNavigate = (page: 'home' | 'contact', targetId?: string) => {
+  const handleNavigate = (page: 'home' | 'contact' | 'admin', targetId?: string) => {
     if (page === 'contact') {
       setCurrentPage('contact');
       window.location.hash = 'contact';
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (page === 'admin') {
+      setCurrentPage('admin');
+      window.location.hash = 'admin';
     } else {
       setCurrentPage('home');
       if (targetId) {
@@ -81,7 +87,7 @@ export const App: React.FC = () => {
           document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
         }, 80);
       } else {
-        if (window.location.hash === '#contact') {
+        if (window.location.hash === '#contact' || window.location.hash === '#admin') {
           window.history.pushState(null, '', window.location.pathname);
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -89,18 +95,18 @@ export const App: React.FC = () => {
     }
   };
 
-  const scrollToOrder = () => {
-    handleNavigate('home', 'order-section');
-  };
-
-  const scrollToSpecs = () => {
-    handleNavigate('home', 'printer-specs');
-  };
+  const scrollToOrder = () => handleNavigate('home', 'order-section');
+  const scrollToSpecs = () => handleNavigate('home', 'printer-specs');
 
   const handleLogout = () => {
     api.logout();
     setUser(null);
   };
+
+  // Jeśli jesteśmy w widoku admina, renderujemy od razu układ panelu (bez publicznego navbara/stopki)
+  if (currentPage === 'admin') {
+    return <AdminLayout />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-black">
@@ -110,7 +116,7 @@ export const App: React.FC = () => {
         onOpenLogin={() => setIsLoginModalOpen(true)}
         onLogout={handleLogout}
         isBackendConnected={isBackendConnected}
-        currentPage={currentPage}
+        currentPage={currentPage as 'home' | 'contact'}
         onNavigate={handleNavigate}
       />
 
@@ -120,42 +126,30 @@ export const App: React.FC = () => {
           <ContactPage onBackToHome={() => handleNavigate('home')} />
         ) : (
           <>
-            {/* Sekcja Hero */}
-            <Hero
-              onScrollToOrder={scrollToOrder}
-              onScrollToSpecs={scrollToSpecs}
-            />
-
-            {/* Prezentacja Creality K1 Max */}
+            <Hero onScrollToOrder={scrollToOrder} onScrollToSpecs={scrollToSpecs} />
             <PrinterShowcase status={printerStatus} />
-
-            {/* Formularz zamówienia z uploadem plików */}
-            <OrderForm
-              user={user}
-              onOrderSuccess={(order) => setSuccessOrder(order)}
-            />
+            <OrderForm user={user} onOrderSuccess={(order) => setSuccessOrder(order)} />
           </>
         )}
       </main>
 
       {/* Stopka */}
-      <Footer 
-        currentPage={currentPage}
-        onNavigate={handleNavigate}
-      />
+      <Footer currentPage={currentPage as 'home' | 'contact'} onNavigate={handleNavigate} />
 
-      {/* Modal Logowania */}
+      {/* Modale */}
       <LoginModal
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
-        onLoginSuccess={(loggedUser) => setUser(loggedUser)}
+        onLoginSuccess={(loggedUser) => {
+          setUser(loggedUser);
+          // Opcjonalnie: automatyczne przekierowanie do panelu po zalogowaniu jako admin
+          if (loggedUser.role === 'admin') {
+            handleNavigate('admin');
+          }
+        }}
       />
 
-      {/* Modal Potwierdzenia Złożonego Zamówienia */}
-      <OrderSuccessModal
-        order={successOrder}
-        onClose={() => setSuccessOrder(null)}
-      />
+      <OrderSuccessModal order={successOrder} onClose={() => setSuccessOrder(null)} />
     </div>
   );
 };
