@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, ShoppingCart, Printer, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, Printer, Headphones, Settings, LogOut } from 'lucide-react';
 
 interface SidebarProps {
   activeTab: string;
@@ -11,6 +11,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
     { id: 'home', label: 'Pulpit', icon: LayoutDashboard },
     { id: 'orders', label: 'Zamówienia 3D', icon: ShoppingCart },
     { id: 'printer', label: 'Status Drukarki', icon: Printer },
+    { id: 'support', label: 'Support', icon: Headphones },
     { id: 'settings', label: 'Ustawienia', icon: Settings },
   ];
 
