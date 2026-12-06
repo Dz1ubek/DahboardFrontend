@@ -7,24 +7,29 @@ import { ContactPage } from './components/ContactPage';
 import { LoginModal } from './components/LoginModal';
 import { OrderSuccessModal } from './components/OrderSuccessModal';
 import { Footer } from './components/Footer';
-import { AdminLayout } from './components/AdminLayout'; // Nowy import panelu admina
+import { AdminLayout } from './components/AdminLayout';
+// Jeśli masz stworzony komponent profilu, odkomentuj poniższą linijkę:
+// import { UserDataForm } from './components/UserDataForm'; 
 import { User, PrinterStatus, PrintOrderResponse } from './types';
 import { api } from './api';
 
 export const App: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState<'home' | 'contact' | 'admin'>('home');
+  const [currentPage, setCurrentPage] = useState<'home' | 'contact' | 'admin' | 'profile'>('home');
   const [user, setUser] = useState<User | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [successOrder, setSuccessOrder] = useState<PrintOrderResponse | null>(null);
   const [printerStatus, setPrinterStatus] = useState<PrinterStatus | null>(null);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
 
-  // Obsługa routingu po hashu (#contact, #admin, #order-section, itp.)
+  // Obsługa routingu po hashu (#contact, #profile, #admin, #order-section, itp.)
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash;
       if (hash === '#contact') {
         setCurrentPage('contact');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (hash === '#profile') {
+        setCurrentPage('profile');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (hash === '#admin') {
         setCurrentPage('admin');
@@ -71,10 +76,14 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const handleNavigate = (page: 'home' | 'contact' | 'admin', targetId?: string) => {
+  const handleNavigate = (page: 'home' | 'contact' | 'admin' | 'profile', targetId?: string) => {
     if (page === 'contact') {
       setCurrentPage('contact');
       window.location.hash = 'contact';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (page === 'profile') {
+      setCurrentPage('profile');
+      window.location.hash = 'profile';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (page === 'admin') {
       setCurrentPage('admin');
@@ -87,7 +96,7 @@ export const App: React.FC = () => {
           document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
         }, 80);
       } else {
-        if (window.location.hash === '#contact' || window.location.hash === '#admin') {
+        if (window.location.hash === '#contact' || window.location.hash === '#profile' || window.location.hash === '#admin') {
           window.history.pushState(null, '', window.location.pathname);
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -103,7 +112,7 @@ export const App: React.FC = () => {
     setUser(null);
   };
 
-  // Jeśli jesteśmy w widoku admina, renderujemy od razu układ panelu (bez publicznego navbara/stopki)
+  // Jeśli jesteśmy w widoku admina, renderujemy od razu układ panelu
   if (currentPage === 'admin') {
     return <AdminLayout />;
   }
@@ -116,7 +125,7 @@ export const App: React.FC = () => {
         onOpenLogin={() => setIsLoginModalOpen(true)}
         onLogout={handleLogout}
         isBackendConnected={isBackendConnected}
-        currentPage={currentPage as 'home' | 'contact'}
+        currentPage={currentPage as 'home' | 'contact' | 'profile'}
         onNavigate={handleNavigate}
       />
 
@@ -124,6 +133,21 @@ export const App: React.FC = () => {
       <main className="flex-grow">
         {currentPage === 'contact' ? (
           <ContactPage onBackToHome={() => handleNavigate('home')} />
+        ) : currentPage === 'profile' ? (
+          <div className="max-w-4xl mx-auto px-4 py-12">
+            <h1 className="text-3xl font-bold mb-6">Profil Użytkownika</h1>
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+              {user ? (
+                <div className="space-y-4">
+                  <p><strong className="text-cyan-400">Imię/Nazwa:</strong> {user.name}</p>
+                  <p><strong className="text-cyan-400">Email:</strong> {user.email}</p>
+                  <p><strong className="text-cyan-400">Rola:</strong> {user.role}</p>
+                </div>
+              ) : (
+                <p className="text-slate-400">Nie jesteś zalogowany. Zaloguj się, aby zobaczyć szczegóły profilu.</p>
+              )}
+            </div>
+          </div>
         ) : (
           <>
             <Hero onScrollToOrder={scrollToOrder} onScrollToSpecs={scrollToSpecs} />
@@ -134,7 +158,7 @@ export const App: React.FC = () => {
       </main>
 
       {/* Stopka */}
-      <Footer currentPage={currentPage as 'home' | 'contact'} onNavigate={handleNavigate} />
+      <Footer currentPage={currentPage as 'home' | 'contact' | 'profile'} onNavigate={handleNavigate} />
 
       {/* Modale */}
       <LoginModal
@@ -142,7 +166,6 @@ export const App: React.FC = () => {
         onClose={() => setIsLoginModalOpen(false)}
         onLoginSuccess={(loggedUser) => {
           setUser(loggedUser);
-          // Opcjonalnie: automatyczne przekierowanie do panelu po zalogowaniu jako admin
           if (loggedUser.role === 'admin') {
             handleNavigate('admin');
           }

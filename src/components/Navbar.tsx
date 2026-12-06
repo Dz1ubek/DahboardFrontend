@@ -7,8 +7,8 @@ interface NavbarProps {
   onOpenLogin: () => void;
   onLogout: () => void;
   isBackendConnected: boolean;
-  currentPage: 'home' | 'contact';
-  onNavigate: (page: 'home' | 'contact', targetId?: string) => void;
+  currentPage: 'home' | 'contact' | 'profile';
+  onNavigate: (page: 'home' | 'contact' | 'admin' | 'profile', targetId?: string) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -89,7 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </div>
 
-          {/* Prawa strona: wskaźnik API + przycisk logowania */}
+          {/* Prawa strona: wskaźnik API + przycisk logowania / profil */}
           <div className="flex items-center gap-4">
             {/* Wskaźnik statusu urządzenia */}
             <div 
@@ -110,15 +110,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Przycisk Logowania / Profil */}
             {user ? (
               <div className="flex items-center gap-3 pl-2 border-l border-slate-800">
-                <div className="flex items-center gap-2">
+                <button
+                  onClick={() => onNavigate('profile')}
+                  className={`flex items-center gap-2 text-left focus:outline-none p-1.5 rounded-lg transition-colors ${
+                    currentPage === 'profile' ? 'bg-slate-800/80 text-cyan-400' : 'hover:bg-slate-900 text-slate-200'
+                  }`}
+                >
                   <div className="w-8 h-8 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
                     <UserIcon className="w-4 h-4" />
                   </div>
-                  <div className="hidden lg:block text-left text-xs">
+                  <div className="hidden lg:block text-xs">
                     <p className="font-semibold text-slate-200">{user.name}</p>
                     <p className="text-slate-400 capitalize">{user.role}</p>
                   </div>
-                </div>
+                </button>
                 <button
                   onClick={onLogout}
                   className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"

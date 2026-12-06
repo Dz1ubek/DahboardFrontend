@@ -1,9 +1,9 @@
 import React from 'react';
-import { Box, ExternalLink, Headphones } from 'lucide-react';
+import { Box, ExternalLink, Headphones, User as UserIcon } from 'lucide-react';
 
 interface FooterProps {
-  currentPage?: 'home' | 'contact';
-  onNavigate?: (page: 'home' | 'contact', targetId?: string) => void;
+  currentPage?: 'home' | 'contact' | 'profile' | 'admin';
+  onNavigate?: (page: 'home' | 'contact' | 'admin' | 'profile', targetId?: string) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ currentPage, onNavigate }) => {
@@ -43,6 +43,13 @@ export const Footer: React.FC<FooterProps> = ({ currentPage, onNavigate }) => {
               className="hover:text-cyan-400 transition-colors"
             >
               Creality K1 Max
+            </button>
+            <button
+              onClick={() => onNavigate?.('profile')}
+              className={`transition-colors inline-flex items-center gap-1 ${currentPage === 'profile' ? 'text-cyan-400 font-semibold' : 'hover:text-cyan-400'}`}
+            >
+              <UserIcon className="w-3.5 h-3.5" />
+              <span>Profil Użytkownika</span>
             </button>
             <button
               onClick={() => onNavigate?.('contact')}
