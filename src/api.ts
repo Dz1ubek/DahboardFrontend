@@ -134,12 +134,33 @@ export const api = {
       console.warn('Logowanie w FastAPI nie powiodło się, symuluję logowanie', error);
 
       // Fallback demo user
+      const isDemoAccount = email.toLowerCase() === 'klient@3dprint.pl';
       const mockUser: User = {
-        id: 'usr-101',
+        id: isDemoAccount ? 'usr-demo-01' : `usr-${Date.now().toString().slice(-4)}`,
         email,
-        name: email.split('@')[0],
+        name: isDemoAccount ? 'Jan Kowalski' : email.split('@')[0],
+        firstName: isDemoAccount ? 'Jan' : undefined,
+        lastName: isDemoAccount ? 'Kowalski' : undefined,
         role: 'user',
         token: 'demo-jwt-token-xyz',
+        ...(isDemoAccount && {
+          profile: {
+            firstName: 'Jan',
+            lastName: 'Kowalski',
+            email: 'klient@3dprint.pl',
+            address: {
+              street: 'ul. Drukarska 12/4',
+              postalCode: '00-001',
+              city: 'Warszawa',
+            },
+            sameAsAddressForInvoice: true,
+            invoiceAddress: {
+              street: 'ul. Drukarska 12/4',
+              postalCode: '00-001',
+              city: 'Warszawa',
+            },
+          },
+        }),
       };
       localStorage.setItem('auth_token', mockUser.token!);
       return mockUser;

@@ -186,7 +186,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
                         <p className="text-[10px] text-emerald-400 font-medium mt-0.5 flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-                          Zalogowany (Konto demo)
+                          {user.token === 'demo-jwt-token-xyz' ? 'Zalogowany (Tryb demo)' : 'Zalogowany'}
                         </p>
                       </div>
                     </div>

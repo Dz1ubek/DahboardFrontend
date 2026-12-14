@@ -13,35 +13,9 @@ import { AdminLayout } from './components/AdminLayout'; // Nowy import panelu ad
 import { User, PrinterStatus, PrintOrderResponse, UserProfileData  } from './types';
 import { api } from './api';
 
-const MOCK_USER: User = {
-  id: 'usr-demo-01',
-  email: 'jan.kowalski@3dprint.pl',
-  name: 'Jan Kowalski',
-  firstName: 'Jan',
-  lastName: 'Kowalski',
-  role: 'user',
-  token: 'demo-jwt-token-xyz',
-  profile: {
-    firstName: 'Jan',
-    lastName: 'Kowalski',
-    email: 'jan.kowalski@3dprint.pl',
-    address: {
-      street: 'ul. Drukarska 12/4',
-      postalCode: '00-001',
-      city: 'Warszawa',
-    },
-    sameAsAddressForInvoice: true,
-    invoiceAddress: {
-      street: 'ul. Drukarska 12/4',
-      postalCode: '00-001',
-      city: 'Warszawa',
-    },
-  },
-};
-
 export const App: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState<'home' | 'contact' | 'user-data' |'admin' >('home');
-  const [user, setUser] = useState<User | null>(MOCK_USER);
+  const [currentPage, setCurrentPage] = useState<'home' | 'contact' | 'user-data' | 'admin'>('home');
+  const [user, setUser] = useState<User | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [successOrder, setSuccessOrder] = useState<PrintOrderResponse | null>(null);
@@ -104,10 +78,10 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const handleNavigate = (page: 'home' | 'contact' | 'user-data'  | 'admin', targetId?: string) => {
-    if (page === 'contact') {
-      setCurrentPage('contact');
-      window.location.hash = 'contact';
+  const handleNavigate = (page: 'home' | 'contact' | 'user-data' | 'admin', targetId?: string) => {
+    if (page === 'contact' || page === 'user-data') {
+      setCurrentPage(page);
+      window.location.hash = page;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (page === 'admin') {
       setCurrentPage('admin');
@@ -150,7 +124,7 @@ export const App: React.FC = () => {
         onOpenRegister={() => setIsRegisterModalOpen(true)}
         onLogout={handleLogout}
         isBackendConnected={isBackendConnected}
-        currentPage={currentPage as 'home' | 'contact'}
+        currentPage={currentPage as 'home' | 'contact' | 'user-data'}
         onNavigate={handleNavigate}
       />
 
@@ -162,6 +136,8 @@ export const App: React.FC = () => {
           <UserDataForm
             user={user}
             onBackToHome={() => handleNavigate('home')}
+            onGoToOrder={scrollToOrder}
+            onOpenLogin={() => setIsLoginModalOpen(true)}
             onProfileSaved={(profile: UserProfileData) => {
               if (user) {
                 setUser({
@@ -181,13 +157,19 @@ export const App: React.FC = () => {
       </main>
 
       {/* Stopka */}
-      <Footer currentPage={currentPage as 'home' | 'contact'} onNavigate={handleNavigate} />
+      <Footer currentPage={currentPage as 'home' | 'contact' | 'user-data'} onNavigate={handleNavigate} />
 
       {/* Modale */}
       <LoginModal
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
-        onLoginSuccess={(loggedUser) => setUser(loggedUser)}
+        onLoginSuccess={(loggedUser) => {
+          setUser(loggedUser);
+          // Opcjonalnie: automatyczne przekierowanie do panelu po zalogowaniu jako admin
+          if (loggedUser.role === 'admin') {
+            handleNavigate('admin');
+          }
+        }}
         onSwitchToRegister={() => {
           setIsLoginModalOpen(false);
           setIsRegisterModalOpen(true);
@@ -204,12 +186,6 @@ export const App: React.FC = () => {
         onSwitchToLogin={() => {
           setIsRegisterModalOpen(false);
           setIsLoginModalOpen(true);
-        onLoginSuccess={(loggedUser) => {
-          setUser(loggedUser);
-          // Opcjonalnie: automatyczne przekierowanie do panelu po zalogowaniu jako admin
-          if (loggedUser.role === 'admin') {
-            handleNavigate('admin');
-          }
         }}
       />
 
